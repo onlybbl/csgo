@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reaction Time Test</title>
+    <link rel="preload" href="架狙.jpg" as="image">
+    <link rel="preload" href="出现敌人.jpg" as="image">
+    <link rel="preload" href="猪.jpg" as="image">
+    <link rel="preload" href="donk.jpg" as="image">
+    <link rel="preload" href="狙击枪声音.mp3" as="audio">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+        }
+
+        .nav-links a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .title {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 40px;
+        }
+
+        .test-area {
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            background: #2d2d44;
+        }
+
+        .test-area:hover {
+            transform: scale(1.02);
+        }
+
+        .test-area:active {
+            transform: scale(0.98);
+        }
+
+        .waiting {
+            background: #000000;
+        }
+
+        .too-early {
+            background: #000000;
+        }
+
+        .timeout {
+            background: #000000;
+        }
+
+        .result {
+            background: #000000;
+        }
+
+        .final-result {
+            background: #000000;
+        }
+
+        .sniper-mode {
+            background: #000;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .shot {
+            animation: shake 0.2s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            10% { transform: translateX(-5px) translateY(-3px); }
+            20% { transform: translateX(5px) translateY(3px); }
+            30% { transform: translateX(-4px) translateY(-2px); }
+            40% { transform: translateX(4px) translateY(2px); }
+            50% { transform: translateX(-3px) translateY(-1px); }
+            60% { transform: translateX(3px) translateY(1px); }
+            70% { transform: translateX(-2px) translateY(-1px); }
+            80% { transform: translateX(2px) translateY(1px); }
+            90% { transform: translateX(-1px) translateY(0); }
+        }
+
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .crosshair::before,
+        .crosshair::after {
+            content: '';
+            position: absolute;
+            background: #ff0000;
+        }
+
+        .crosshair::before {
+            width: 2px;
+            height: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .crosshair::after {
+            width: 100%;
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .crosshair-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background: #ff0000;
+            border-radius: 50%;
+            border: 2px solid #fff;
+        }
+
+        .test-area h2 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            z-index: 5;
+        }
+
+        .test-area p {
+            font-size: 16px;
+            opacity: 0.9;
+            z-index: 5;
+        }
+
+        .reaction-time {
+            font-size: 48px;
+            font-weight: 700;
+            margin: 12px 0;
+            color: #fff;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            margin-top: 40px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 4px;
+        }
+
+        .round-info {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(0,0,0,0.5);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .final-result-image {
+            max-width: 150px;
+            max-height: 150px;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            margin-top: 8px;
+        }
+
+        .final-result-label {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            margin-top: 8px;
+        }
+
+        .sniper-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            pointer-events: none;
+        }
+
+        .lightning-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .save-hint {
+            font-size: 12px;
+            color: rgba(255,255,255,0.7);
+            margin-top: 4px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 0 6px;
+        }
+
+        .btn-primary {
+            background: #FFC107;
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover {
+            background: #FFB300;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .instructions {
+            margin-top: 40px;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .instructions h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 12px;
+        }
+
+        .instructions ul {
+            list-style: none;
+            padding: 0;
+            font-size: 13px;
+            color: rgba(255,255,255,0.6);
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .instructions li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: rgba(255,255,255,0.4);
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                padding: 12px 16px;
+            }
+
+            .logo {
+                font-size: 18px;
+            }
+
+            .nav-links {
+                gap: 16px;
+            }
+
+            .title {
+                font-size: 28px;
+            }
+
+            .test-area {
+                height: 280px;
+            }
+
+            .reaction-time {
+                font-size: 40px;
+            }
+
+            .stats {
+                gap: 30px;
+            }
+
+            .stat-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <a href="#" class="logo">Human Benchmark</a>
+        <div class="nav-links">
+            <a href="#">Tests</a>
+            <a href="#">About</a>
+            <a href="#">Discord</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 class="title">🎯 Sniper Reaction Time</h1>
+        <p class="subtitle">Click when the enemy appears. Don't shoot too early!</p>
+
+        <div class="test-area waiting" id="testArea">
+            <div class="round-info" id="roundInfo">Round 1/5</div>
+            <h2>Click to Start</h2>
+            <p>Wait for the enemy...</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="attempts">0</div>
+                <div class="stat-label">Attempts</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="avgTime">0</div>
+                <div class="stat-label">Average (ms)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="bestTime">-</div>
+                <div class="stat-label">Best (ms)</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>INSTRUCTIONS</h3>
+            <ul>
+                <li>Click the box to begin</li>
+                <li>Wait for the enemy to appear</li>
+                <li>Click immediately when you see them</li>
+                <li>Complete 5 successful shots</li>
+                <li>Too slow (>420ms) or too early means death!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const testArea = document.getElementById('testArea');
+        const attemptsEl = document.getElementById('attempts');
+        const avgTimeEl = document.getElementById('avgTime');
+        const bestTimeEl = document.getElementById('bestTime');
+        const roundInfo = document.getElementById('roundInfo');
+
+        let startTime;
+        let isWaiting = false;
+        let isReady = false;
+        let attemptCount = 0;
+        let totalTime = 0;
+        let bestResult = null;
+        let round = 1;
+        let timeoutId;
+        let enemyTimeoutId;
+        let isDead = false;
+        let deathTimeout;
+
+        let gunshotAudio = null;
+        let imagesLoaded = false;
+        
+        const imagesToPreload = [
+            '架狙.jpg',
+            '出现敌人.jpg',
+            '猪.jpg',
+            'donk.jpg'
+        ];
+
+        function preloadImages() {
+            let loadedCount = 0;
+            imagesToPreload.forEach(src => {
+                const img = new Image();
+                img.onload = () => {
+                    loadedCount++;
+                    if (loadedCount === imagesToPreload.length) {
+                        imagesLoaded = true;
+                    }
+                };
+                img.onerror = () => {
+                    loadedCount++;
+                    if (loadedCount === imagesToPreload.length) {
+                        imagesLoaded = true;
+                    }
+                };
+                img.src = src;
+            });
+        }
+
+        function initAudio() {
+            if (!gunshotAudio) {
+                gunshotAudio = new Audio('狙击枪声音.mp3');
+                gunshotAudio.volume = 0.5;
+                gunshotAudio.preload = 'auto';
+            }
+        }
+
+        function playGunshot() {
+            if (gunshotAudio) {
+                gunshotAudio.currentTime = 0;
+                gunshotAudio.play().catch(e => console.log('Audio play failed:', e));
+            }
+        }
+
+        function resetAll() {
+            attemptCount = 0;
+            totalTime = 0;
+            bestResult = null;
+            round = 1;
+            isDead = false;
+            updateStats();
+            showGameStartScreen();
+        }
+        
+        function showGameStartScreen() {
+            testArea.classList.remove('too-early', 'timeout', 'result', 'final-result', 'sniper-mode', 'shot');
+            testArea.classList.add('waiting');
+            testArea.style.backgroundImage = 'none';
+            
+            if (!imagesLoaded) {
+                testArea.innerHTML = `
+                    <div class="round-info">Round ${round}/5</div>
+                    <h2>Loading...</h2>
+                    <p>Please wait for images to load...</p>
+                `;
+                const checkLoaded = setInterval(() => {
+                    if (imagesLoaded) {
+                        clearInterval(checkLoaded);
+                        showGameStartScreen();
+                    }
+                }, 50);
+                return;
+            }
+            
+            testArea.innerHTML = `
+                <div class="round-info">Round ${round}/5</div>
+                <h2>Click to Start</h2>
+                <p>Wait for the enemy...</p>
+            `;
+            isWaiting = false;
+            isReady = false;
+        }
+
+        function updateStats() {
+            attemptsEl.textContent = attemptCount;
+            avgTimeEl.textContent = attemptCount > 0 ? Math.round(totalTime / attemptCount) : 0;
+            bestTimeEl.textContent = bestResult !== null ? bestResult : '-';
+        }
+
+        function updateRoundInfo() {
+            const infoEl = testArea.querySelector('.round-info');
+            if (infoEl) {
+                infoEl.textContent = `Round ${round}/5`;
+            }
+        }
+
+        function showStartScreen() {
+            testArea.classList.remove('too-early', 'timeout', 'result', 'sniper-mode', 'shot');
+            testArea.classList.add('final-result');
+            testArea.style.backgroundImage = 'none';
+            testArea.innerHTML = `
+                <span class="lightning-icon">⚡</span>
+                <h2>Reaction Time</h2>
+                <div class="reaction-time">99ms</div>
+                <div class="final-result-label">是谁在场上？</div>
+                <img src="donk.jpg" alt="Result" class="final-result-image">
+                <div class="save-hint">Save your score to see how you compare.</div>
+                <button class="btn btn-primary">Save score</button>
+                <button class="btn btn-secondary" onclick="resetAll()">Try again</button>
+            `;
+            isWaiting = false;
+            isReady = false;
+        }
+
+        function showSniperMode() {
+            testArea.classList.remove('waiting', 'too-early', 'timeout', 'result', 'final-result', 'shot');
+            testArea.classList.add('sniper-mode');
+            testArea.style.backgroundImage = 'url(架狙.jpg)';
+            testArea.innerHTML = `
+                <div class="round-info">Round ${round}/5</div>
+                <div class="crosshair">
+                    <div class="crosshair-center"></div>
+                </div>
+                <div class="sniper-hint">Enemy incoming...</div>
+            `;
+            isWaiting = true;
+            isReady = false;
+            timeoutId = setTimeout(showEnemy, Math.random() * 3000 + 1000);
+        }
+
+        function showEnemy() {
+            testArea.classList.remove('shot');
+            testArea.style.backgroundImage = 'url(出现敌人.jpg)';
+            testArea.innerHTML = `
+                <div class="round-info">Round ${round}/5</div>
+                <div class="crosshair">
+                    <div class="crosshair-center"></div>
+                </div>
+            `;
+            startTime = Date.now();
+            isReady = true;
+            
+            enemyTimeoutId = setTimeout(() => {
+                if (isReady) {
+                    showTimeout();
+                }
+            }, 420);
+        }
+
+        function showShotEffect() {
+            testArea.classList.add('shot');
+            playGunshot();
+        }
+
+        function showTimeout() {
+            clearTimeout(timeoutId);
+            isReady = false;
+            isWaiting = false;
+            isDead = true;
+            playGunshot();
+            testArea.classList.remove('sniper-mode', 'shot', 'result', 'final-result');
+            testArea.classList.add('timeout');
+            testArea.style.backgroundImage = 'none';
+            testArea.innerHTML = `
+                <div class="final-result-label">你死了：</div>
+                <img src="猪.jpg" alt="Game Over" class="final-result-image">
+            `;
+            
+            deathTimeout = setTimeout(() => {
+                isDead = false;
+            }, 1000);
+        }
+
+        function showTooEarly() {
+            clearTimeout(timeoutId);
+            isReady = false;
+            isWaiting = false;
+            isDead = true;
+            testArea.classList.remove('sniper-mode', 'shot', 'result', 'final-result');
+            testArea.classList.add('too-early');
+            testArea.style.backgroundImage = 'none';
+            testArea.innerHTML = `
+                <h2>Too Early!</h2>
+                <p>You exposed your position!</p>
+            `;
+            
+            deathTimeout = setTimeout(() => {
+                isDead = false;
+            }, 1000);
+        }
+
+        function showRoundSuccess(reactionTime) {
+            clearTimeout(enemyTimeoutId);
+            isReady = false;
+            isWaiting = false;
+            testArea.classList.remove('sniper-mode', 'shot', 'final-result');
+            testArea.classList.add('result');
+            testArea.style.backgroundImage = 'none';
+            testArea.innerHTML = `
+                <div class="round-info">Round ${round}/5</div>
+                <h2>正在换弹...</h2>
+            `;
+            
+            setTimeout(() => {
+                if (round <= 5) {
+                    showSniperMode();
+                }
+            }, 800);
+        }
+
+        function showFinalResult() {
+            const averageTime = Math.round(totalTime / attemptCount);
+            testArea.classList.remove('sniper-mode', 'shot', 'result');
+            testArea.classList.add('final-result');
+            testArea.style.backgroundImage = 'none';
+            
+            if (averageTime <= 150) {
+                testArea.innerHTML = `
+                    <span class="lightning-icon">⚡</span>
+                    <h2>Reaction Time</h2>
+                    <div class="reaction-time">${averageTime}ms</div>
+                    <div class="final-result-label">是谁在场上？</div>
+                    <img src="donk.jpg" alt="Result" class="final-result-image">
+                    <div class="save-hint">Save your score to see how you compare.</div>
+                    <button class="btn btn-primary">Save score</button>
+                    <button class="btn btn-secondary" onclick="resetAll()">Try again</button>
+                `;
+            } else {
+                testArea.innerHTML = `
+                    <span class="lightning-icon">⚡</span>
+                    <h2>Reaction Time</h2>
+                    <div class="reaction-time">${averageTime}ms</div>
+                    <div class="save-hint">Save your score to see how you compare.</div>
+                    <button class="btn btn-primary">Save score</button>
+                    <button class="btn btn-secondary" onclick="resetAll()">Try again</button>
+                `;
+            }
+        }
+
+        function handleClick() {
+            if (isDead) {
+                return;
+            }
+            
+            if (!isWaiting && !isReady) {
+                if (testArea.classList.contains('waiting')) {
+                    showSniperMode();
+                } else if (testArea.classList.contains('too-early')) {
+                    resetAll();
+                } else if (testArea.classList.contains('timeout')) {
+                    resetAll();
+                } else if (testArea.classList.contains('final-result')) {
+                    resetAll();
+                }
+            } else if (isWaiting && !isReady) {
+                showTooEarly();
+            } else if (isReady) {
+                clearTimeout(enemyTimeoutId);
+                showShotEffect();
+                const rawTime = Date.now() - startTime;
+                const reactionTime = Math.max(0, rawTime - 70);
+                
+                attemptCount++;
+                totalTime += reactionTime;
+                
+                if (bestResult === null || reactionTime < bestResult) {
+                    bestResult = reactionTime;
+                }
+                
+                updateStats();
+                
+                round++;
+                updateRoundInfo();
+                
+                if (round > 5) {
+                    setTimeout(showFinalResult, 300);
+                } else {
+                    setTimeout(showRoundSuccess, 300, reactionTime);
+                }
+            }
+        }
+
+        window.addEventListener('click', initAudio, { once: true });
+        testArea.addEventListener('click', handleClick);
+        
+        preloadImages();
+        initAudio();
+    </script>
+</body>
+</html>
